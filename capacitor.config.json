@@ -1,0 +1,8 @@
+{
+  "appId": "com.stefcuber14.quicktimer",
+  "appName": "QuickTimer",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
