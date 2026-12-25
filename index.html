@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10131b">
+<title>QuickTimer</title>
+<style>
+:root{color-scheme:dark;--bg:#10131b;--panel:#191e2a;--muted:#8d96aa;--text:#f4f6fb;--accent:#8b7cff;--line:#2a3142}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -20%,#29254d 0,transparent 55%),var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;display:grid;place-items:center;padding:22px}
+.app{width:min(100%,440px)}header{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px}.brand{display:flex;align-items:center;gap:11px;font-weight:750;font-size:19px;letter-spacing:-.5px}.logo{width:36px;height:36px;border-radius:12px;background:linear-gradient(145deg,#a69aff,#6856ed);display:grid;place-items:center;box-shadow:0 6px 24px #7865ff44}.logo svg{width:21px}
+.status{font-size:12px;color:var(--muted);background:#ffffff08;border:1px solid var(--line);padding:7px 10px;border-radius:99px}
+.card{background:linear-gradient(160deg,#1d2331,#171c27);border:1px solid #ffffff12;border-radius:28px;padding:27px 22px 23px;box-shadow:0 24px 80px #0005}
+.display{position:relative;text-align:center;padding:30px 0 25px}.ring{width:250px;height:250px;max-width:80vw;max-height:80vw;margin:auto;position:relative;display:grid;place-items:center}.ring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}.track{fill:none;stroke:#303748;stroke-width:7}.progress{fill:none;stroke:var(--accent);stroke-width:7;stroke-linecap:round;stroke-dasharray:691.15;stroke-dashoffset:0;transition:stroke-dashoffset .25s linear}.time{font-size:clamp(48px,14vw,66px);font-weight:720;letter-spacing:-3px;font-variant-numeric:tabular-nums;line-height:1}.caption{font-size:12px;color:var(--muted);margin-top:12px;letter-spacing:1.6px;text-transform:uppercase}
+.edit{display:flex;justify-content:center;align-items:center;gap:9px;margin:5px 0 22px}.edit input{width:82px;background:#111621;border:1px solid var(--line);border-radius:12px;color:var(--text);font:600 19px inherit;text-align:center;padding:12px 6px;outline:none}.edit input:focus{border-color:var(--accent)}.colon{font-size:22px;color:var(--muted);font-weight:600}.edit label{display:flex;flex-direction:column;gap:6px;align-items:center}.edit small{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+.presets{display:flex;gap:8px;justify-content:center;margin:0 0 22px}.preset{border:1px solid var(--line);background:#ffffff06;color:#c5cada;border-radius:10px;padding:8px 13px;font-size:12px;font-weight:650;cursor:pointer}.preset:active{transform:scale(.96)}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:10px}.btn{border:0;border-radius:14px;padding:15px 12px;font-size:15px;font-weight:700;cursor:pointer;transition:transform .15s,filter .15s}.btn:active{transform:scale(.97)}.primary{background:linear-gradient(135deg,#9b8cff,#705cf0);color:white;box-shadow:0 8px 25px #806bff35}.secondary{background:#ffffff0b;border:1px solid var(--line);color:#dce1ed}.btn:disabled{opacity:.42;cursor:not-allowed}
+footer{display:flex;justify-content:space-between;align-items:center;margin-top:18px;color:var(--muted);font-size:11px}.sound{display:flex;align-items:center;gap:7px;cursor:pointer}.sound input{accent-color:var(--accent)}
+.done .progress{stroke:#5ed6a0}.done .time{color:#78e1b0}
+@media(max-width:380px){.card{padding:20px 15px}.ring{width:220px;height:220px}.edit input{width:72px}}
+</style>
+</head>
+<body>
+<main class="app">
+<header><div class="brand"><div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6M12 2v3"/></svg></div>QuickTimer</div><div class="status" id="status">Готов к запуску</div></header>
+<section class="card" id="card">
+<div class="display"><div class="ring"><svg viewBox="0 0 240 240" aria-hidden="true"><circle class="track" cx="120" cy="120" r="110"/><circle class="progress" id="progress" cx="120" cy="120" r="110"/></svg><div><div class="time" id="time">05:00</div><div class="caption" id="caption">ОСТАЛОСЬ ВРЕМЕНИ</div></div></div></div>
+<div class="edit" aria-label="Установить время"><label><input id="minutes" type="number" min="0" max="999" value="5" inputmode="numeric"><small>Минуты</small></label><span class="colon">:</span><label><input id="seconds" type="number" min="0" max="59" value="0" inputmode="numeric"><small>Секунды</small></label></div>
+<div class="presets"><button class="preset" data-time="60">1 мин</button><button class="preset" data-time="300">5 мин</button><button class="preset" data-time="600">10 мин</button><button class="preset" data-time="900">15 мин</button></div>
+<div class="controls"><button class="btn primary" id="start">▶ Запустить</button><button class="btn secondary" id="reset">↺ Сбросить</button></div>
+<footer><span>Точный отсчёт времени</span><label class="sound"><input type="checkbox" id="sound" checked> Звук</label></footer>
+</section>
+</main>
+<script>
+(()=> {
+const $=id=>document.getElementById(id);
+const minutes=$('minutes'),seconds=$('seconds'),time=$('time'),progress=$('progress'),status=$('status'),caption=$('caption'),card=$('card'),start=$('start');
+const circumference=2*Math.PI*110;
+let duration=300,remaining=300,endAt=0,interval=null,running=false,finished=false,audio=null;
+progress.style.strokeDasharray=circumference;
+const fmt=n=>String(n).padStart(2,'0');
+function render(){
+ const m=Math.floor(remaining/60),s=remaining%60;
+ time.textContent=fmt(m)+':'+fmt(s);
+ const ratio=duration>0?remaining/duration:0;
+ progress.style.strokeDashoffset=circumference*(1-ratio);
+}
+function readInputs(){
+ const m=Math.max(0,Math.min(999,Math.floor(Number(minutes.value)||0)));
+ const s=Math.max(0,Math.min(59,Math.floor(Number(seconds.value)||0)));
+ minutes.value=m;seconds.value=s;return m*60+s;
+}
+function stopInterval(){if(interval){clearInterval(interval);interval=null}}
+function setIdle(total){
+ stopInterval();running=false;finished=false;duration=total;remaining=total;
+ card.classList.remove('done');start.textContent='▶ Запустить';start.disabled=false;
+ status.textContent=total?'Готов к запуску':'Установите время';caption.textContent='ОСТАЛОСЬ ВРЕМЕНИ';render();
+}
+function tick(){
+ remaining=Math.max(0,Math.ceil((endAt-Date.now())/1000));render();
+ if(remaining<=0)finish();
+}
+function beep(){
+ if(!$('sound').checked)return;
+ try{
+  audio=audio||new (window.AudioContext||window.webkitAudioContext)();
+  if(audio.state==='suspended')audio.resume();
+  [0,0.22,0.44].forEach((delay,i)=>{const osc=audio.createOscillator(),gain=audio.createGain();osc.type='sine';osc.frequency.value=i===1?880:660;gain.gain.setValueAtTime(.0001,audio.currentTime+delay);gain.gain.exponentialRampToValueAtTime(.22,audio.currentTime+delay+.02);gain.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+delay+.18);osc.connect(gain);gain.connect(audio.destination);osc.start(audio.currentTime+delay);osc.stop(audio.currentTime+delay+.2)});
+ }catch(e){}
+}
+function finish(){
+ stopInterval();running=false;finished=true;remaining=0;render();card.classList.add('done');status.textContent='Время вышло!';caption.textContent='ГОТОВО';start.textContent='↻ Повторить';beep();
+}
+function toggle(){
+ if(finished){setIdle(duration);return}
+ if(running){tick();if(!running)return;stopInterval();remaining=Math.max(0,Math.ceil((endAt-Date.now())/1000));running=false;start.textContent='▶ Продолжить';status.textContent='На паузе';return}
+ if(!remaining){const val=readInputs();if(!val){status.textContent='Установите время';return}duration=val;remaining=val}
+ if(!duration)duration=remaining;
+ endAt=Date.now()+remaining*1000;running=true;finished=false;card.classList.remove('done');start.textContent='Ⅱ Пауза';status.textContent='Таймер работает';caption.textContent='ОСТАЛОСЬ ВРЕМЕНИ';tick();if(running)interval=setInterval(tick,200);
+}
+start.addEventListener('click',toggle);
+$('reset').addEventListener('click',()=>setIdle(readInputs()));
+[minutes,seconds].forEach(el=>el.addEventListener('change',()=>{if(!running)setIdle(readInputs())}));
+document.querySelectorAll('.preset').forEach(btn=>btn.addEventListener('click',()=>{const v=Number(btn.dataset.time);minutes.value=Math.floor(v/60);seconds.value=v%60;setIdle(v)}));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&running)tick()});
+render();
+})();
+</script>
+</body>
+</html>
